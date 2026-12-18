@@ -21,9 +21,12 @@ ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild
 RUN curl -fsSL "$FFMPEG_URL" -o /tmp/ff.tar.xz \
  && mkdir -p /opt/ffmpeg && tar -xJf /tmp/ff.tar.xz -C /opt/ffmpeg --strip-components=1 && rm /tmp/ff.tar.xz \
  && ln -sf /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg && ln -sf /opt/ffmpeg/bin/ffprobe /usr/local/bin/ffprobe \
- && ffmpeg -hide_banner -encoders | grep -q h264_nvenc \
- && ffmpeg -hide_banner -h encoder=h264_nvenc | grep -q -- '-multipass' \
- && ffmpeg -hide_banner -h encoder=h264_nvenc | grep -q -- '-temporal-aq'
+ && /opt/ffmpeg/bin/ffmpeg -hide_banner -version | head -1 \
+ && /opt/ffmpeg/bin/ffmpeg -hide_banner -encoders > /tmp/enc.txt && grep h264_nvenc /tmp/enc.txt \
+ && /opt/ffmpeg/bin/ffmpeg -hide_banner -h encoder=h264_nvenc > /tmp/h.txt && grep -e '-multipass' -e '-temporal-aq' /tmp/h.txt \
+ && grep -q -- '-multipass' /tmp/h.txt && grep -q -- '-temporal-aq' /tmp/h.txt && rm /tmp/enc.txt /tmp/h.txt
+# 바탕 이미지(conda)에 다른 ffmpeg 가 있어도 이 판을 먼저 쓰게
+ENV PATH=/opt/ffmpeg/bin:$PATH
 
 # demucs 4.0.1 은 torchaudio<2.1 을 걸어 torch 를 끌어내림 → --no-deps 로 넣고 필요한 것만 따로(바탕 torch 2.4 유지)
 RUN pip install --no-cache-dir openai-whisper==20240930 soundfile \
