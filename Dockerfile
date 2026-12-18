@@ -29,7 +29,9 @@ RUN curl -fsSL "$FFMPEG_URL" -o /tmp/ff.tar.xz \
 ENV PATH=/opt/ffmpeg/bin:$PATH
 
 # demucs 4.0.1 은 torchaudio<2.1 을 걸어 torch 를 끌어내림 → --no-deps 로 넣고 필요한 것만 따로(바탕 torch 2.4 유지)
-RUN pip install --no-cache-dir openai-whisper==20240930 soundfile \
+# openai-whisper 설치 스크립트가 pkg_resources 를 씀(setuptools 81↑ 에서 빠짐) → 81 아래로 두고 그 환경에서 빌드
+RUN pip install --no-cache-dir "setuptools<81" wheel \
+ && pip install --no-cache-dir --no-build-isolation openai-whisper==20240930 soundfile \
  && pip install --no-cache-dir --no-deps demucs==4.0.1 openunmix==1.3.0 \
  && pip install --no-cache-dir dora-search einops julius lameenc pyyaml tqdm \
  && python -c "import torch, torchaudio; assert torch.__version__.startswith('2.4'), torch.__version__"
